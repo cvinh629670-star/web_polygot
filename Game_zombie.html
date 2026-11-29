@@ -628,8 +628,59 @@ body:has(#m-start:not(.hid)) #toast { z-index: 11; }
 .box th { color: var(--muted); font-size: 12px; font-weight: 600; }
 .box td b { color: var(--mint); }
 .ov-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
-.pause-box { text-align: center; }
-.pause-box .ov-actions { justify-content: center; }
+#m-pause {
+  background: #070b13bf;
+  backdrop-filter: blur(6px);
+}
+.pause-box {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  width: min(100%, 460px);
+  padding: clamp(20px, 5vw, 38px);
+  border-color: #40586a;
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 50% 0, #71e9bf26, transparent 65%),
+    linear-gradient(155deg, #1b2a38, #101623 75%);
+  box-shadow: 0 28px 80px #000a, inset 0 1px #ffffff1a;
+}
+.pause-mark {
+  display: grid;
+  width: 58px;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid #6af2be52;
+  border-radius: 18px;
+  background: #79f5c51a;
+  color: var(--mint);
+  font-size: 24px;
+}
+.pause-box h1 {
+  margin: 0;
+  font-size: clamp(26px, 5vw, 40px);
+  text-align: center;
+}
+.pause-actions {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.pause-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  border-radius: 12px;
+  font-weight: 700;
+}
+.pause-actions .big {
+  background: linear-gradient(125deg, #c8ffe8, #7ce5b8);
+}
+.pause-actions .big:hover:not(:disabled) { background: #dbffef; }
+@media (min-width: 420px) {
+  .pause-actions { grid-template-columns: 1.2fr 1fr; }
+}
 .result-box {
   --result-accent: #a6f4d7;
   --result-glow: #5ac6a22b;
@@ -830,7 +881,16 @@ body:has(#m-start:not(.hid)) #toast { z-index: 11; }
 </div>
 <div class="hc"><canvas id="hcR" width="640" height="800"></canvas><div class="cap">Trùm Tận Thế</div></div>
 </div></div>
-<div class="ov hid" id="m-pause"><div class="box pause-box"><h1>Tạm dừng</h1><div class="ov-actions"><button class="big" id="bResume">▶ TIẾP TỤC</button><button id="bPauseHome">🏠 TRANG CHỦ</button></div></div></div>
+<div class="ov hid" id="m-pause" role="dialog" aria-labelledby="pause-title">
+  <div class="box pause-box">
+    <span class="pause-mark" aria-hidden="true"><i class="fa-solid fa-pause"></i></span>
+    <h1 id="pause-title">Tạm dừng</h1>
+    <div class="pause-actions">
+      <button type="button" class="big" id="bResume"><i class="fa-solid fa-play" aria-hidden="true"></i>Tiếp tục</button>
+      <button type="button" id="bPauseHome"><i class="fa-solid fa-house" aria-hidden="true"></i>Trang chủ</button>
+    </div>
+  </div>
+</div>
 <div class="ov hid" id="m-over">
   <div class="box result-box" id="result-box" role="dialog" aria-modal="true" aria-labelledby="ovTitle" aria-describedby="ovMessage">
     <div class="result-heading">
@@ -929,7 +989,6 @@ sycophant|kẻ xu nịnh|n|C2|The boss was surrounded by sycophants.;
 equivocal|nước đôi|adj|C2|His answer was equivocal.`;
 
 // Dựng sẵn texture và nền để tái sử dụng trong vòng lặp vẽ.
-function buildGrain(){const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d'),d=c.createImageData(256,256);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}c.putImageData(d,0,0);return cv}
 function fitBG(image){const cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;const c=cv.getContext('2d'),scale=Math.max(cv.width/image.naturalWidth,cv.height/image.naturalHeight),sw=cv.width/scale,sh=cv.height/scale;c.drawImage(image,(image.naturalWidth-sw)/2,(image.naturalHeight-sh)/2,sw,sh,0,0,cv.width,cv.height);return cv}
 function buildBG(){const cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;const c=cv.getContext('2d');c.scale(2,2);let sd=7;const R=()=>(sd=sd*16807%2147483647)/2147483647;
  let g=c.createLinearGradient(0,0,0,GY);g.addColorStop(0,'#03050d');g.addColorStop(.55,'#121830');g.addColorStop(1,'#3b3454');c.fillStyle=g;c.fillRect(0,0,W,H);
@@ -1437,7 +1496,9 @@ class UIManager{
   const start=()=>{if(!g.vocab.activeList().length){g.say('Không có từ nào trong chế độ này. Hãy chọn chế độ khác hoặc chọn thêm từ trong PolyGlot.',3000);return}
    g.audio.init();this.close('m-start');this.close('m-over');const r=g.res;
    if(r&&r.k==='win'){g.stage++;g.reset(true)}else{if(!r||r.k==='victory')g.stage=1;g.reset(false)}
-   g.res=null;g.state='play';g.manual=false;setTimeout(()=>g.audio.zombieSpawn(),1000)};
+   g.res=null;g.state='play';g.manual=false;
+   if(window.parent!==window)window.parent.postMessage({type:'polyglot-zombie-expanded',expanded:true},'*');
+   setTimeout(()=>g.audio.zombieSpawn(),1000)};
   $('bAgain').onclick=start;
   $('bStart').onclick=()=>{if(this.sb)return;this.sb=1;g.audio.init();this.hwp='A2';this.hpl.wp='A2';this.hpl.fire('A2');g.audio.sfx('A2');this.bh=.4;$('home').classList.add('shake');setTimeout(()=>{$('home').classList.remove('shake');this.sb=0;this.hwp='';start()},620)};
   this.hrun=0;this.homeLoop=()=>{if(this.hrun||g.hostPaused)return;this.hrun=1;const frame=t=>{if($('m-start').classList.contains('hid')||g.hostPaused){this.hrun=0;return}this.drawHome(g.reducedMotion.matches ? 0 : t/1000);requestAnimationFrame(frame)};requestAnimationFrame(frame)};this.homeLoop();
@@ -1447,11 +1508,19 @@ class UIManager{
    if(paused)this.open('m-pause');
    else this.close('m-pause');
   };
-  this.returnHome=()=>{this.close('m-over');setPause(false);g.res=null;g.stage=1;g.state='menu';g.reset(false);this.sb=0;this.open('m-start');this.homeLoop()};
+  this.returnHome=()=>{
+   this.close('m-over');setPause(false);g.res=null;g.stage=1;g.state='menu';g.reset(false);
+   this.sb=0;this.open('m-start');this.homeLoop();
+   if(window.parent!==window)window.parent.postMessage({type:'polyglot-zombie-expanded',expanded:false},'*');
+  };
   $('bHome').onclick=this.returnHome;
   $('bPauseHome').onclick=this.returnHome;
   $('bResume').onclick=()=>setPause(false);
   pause.onclick=()=>{if(g.state==='play')setPause(true)};
+  addEventListener('keydown',event=>{
+   if(event.key!=='Escape'||event.defaultPrevented||event.repeat||g.state!=='play')return;
+   if(!this.anyOpen()||g.manual)setPause(!g.manual);
+  });
   sound.onclick=()=>{
    g.audio.on=!g.audio.on;
    sound.setAttribute('aria-pressed',String(g.audio.on));
@@ -1462,7 +1531,7 @@ class UIManager{
 }
 // Điều phối trạng thái phiên chơi, xử lý đáp án và vẽ canvas.
 class Game{
- constructor(){this.cv=$('cv');this.c=this.cv.getContext('2d');this.bg=buildBG();this.bgImage=new Image();this.bgImage.onload=()=>{this.bg=fitBG(this.bgImage)};this.bgImage.onerror=()=>console.error('Không tải được hình nền assets/zombie-background.png');this.bgImage.src='./assets/zombie-background.png';this.grain=this.c.createPattern(buildGrain(),'repeat');this.vocab=new VocabularyManager();this.audio=new AudioManager();this.ps=new ParticleSystem();this.player=new Player();this.synonymRequests=new Map();this.synonymCounter=0;this.synonymVersion=0;this.answerPending=false;this.ui=new UIManager(this);
+ constructor(){this.cv=$('cv');this.c=this.cv.getContext('2d');this.bg=buildBG();this.bgImage=new Image();this.bgImage.onload=()=>{this.bg=fitBG(this.bgImage)};this.bgImage.onerror=()=>console.error('Không tải được hình nền assets/zombie-background.png');this.bgImage.src='./assets/zombie-background.png';this.vocab=new VocabularyManager();this.audio=new AudioManager();this.ps=new ParticleSystem();this.player=new Player();this.synonymRequests=new Map();this.synonymCounter=0;this.synonymVersion=0;this.answerPending=false;this.ui=new UIManager(this);
   this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   this.arena = null;
   this.arenaAttempted = false;
@@ -1692,7 +1761,6 @@ class Game{
   if(this.flashW>0){c.fillStyle=`rgba(255,240,200,${this.flashW})`;c.fillRect(0,0,W,H)}
   const vg=c.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,W*.62);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,8,.75)');c.fillStyle=vg;c.fillRect(0,0,W,H);
   c.fillStyle='rgba(20,40,80,.10)';c.fillRect(0,0,W,H);
-  c.save();c.globalAlpha=.05;if(!reducedMotion)c.translate(Math.random()*256|0,Math.random()*256|0);c.fillStyle=this.grain;c.fillRect(-256,-256,W+512,H+512);c.restore();
   this.drawZombieLabels(c);
   if(this.state==='play'&&this.banner>0){c.globalAlpha=Math.min(1,this.banner);c.fillStyle='#fff';c.font='bold 40px sans-serif';c.textAlign='center';c.fillText(this.bannerT||`ẢI ${this.stage} — ${this.cfg.n}`,W/2,150);c.font='18px sans-serif';c.fillText(this.bannerS||`Hạ ${this.cfg.target} zombie để qua ải`,W/2,182);c.globalAlpha=1}
   if(this.manual||document.hidden){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(0,0,W,H);c.fillStyle='#fff';c.font='bold 36px sans-serif';c.textAlign='center';c.fillText('TẠM DỪNG',W/2,H/2)}

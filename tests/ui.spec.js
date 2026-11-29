@@ -216,6 +216,27 @@ test('all five React navigation controls open the right view and load the game o
   await expect(page.locator('.pg-dashboard')).toBeVisible();
 });
 
+test('starting Zombie fills the viewport and returning home restores navigation', async ({ page }) => {
+  for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 720 }]) {
+    await page.setViewportSize(viewport);
+    await openApp(page);
+    await page.locator('#react-navigation-root [aria-controls="view-game"]').click();
+    const frame = page.locator('#zombie-game-frame');
+    const game = frame.contentFrame();
+    await expect(frame).toHaveAttribute('data-loaded', 'true');
+    await game.locator('#bStart').click();
+    await expect(page.locator('.studio-header')).toBeHidden();
+    await expect.poll(() => frame.boundingBox()).toEqual({ x: 0, y: 0, ...viewport });
+    await expect(game.locator('#fire')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(game.locator('#bPauseHome')).toBeVisible();
+    await game.locator('#bPauseHome').click();
+    await expect(page.locator('.studio-header')).toBeVisible();
+    await expect(game.locator('#bStart')).toBeVisible();
+  }
+});
+
 test('grammar and Hanzi practice are absent from navigation and quick access', async ({ page }) => {
   await openApp(page);
   for (const language of ['en', 'ko', 'zh', 'ja']) {

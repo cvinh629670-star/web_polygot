@@ -188,7 +188,12 @@
     window.addEventListener('message', async event => {
       const frame = document.getElementById('zombie-game-frame');
       const request = event.data;
-      if (event.source !== frame?.contentWindow || request?.type !== 'polyglot-synonym-check') return;
+      if (!frame || event.source !== frame.contentWindow) return;
+      if (request?.type === 'polyglot-zombie-expanded' && typeof request.expanded === 'boolean') {
+        document.body.classList.toggle('zombie-expanded', currentTab === 'game' && request.expanded);
+        return;
+      }
+      if (request?.type !== 'polyglot-synonym-check') return;
       if (typeof request.requestId !== 'string' || typeof request.input !== 'string' ||
           request.input.length > 120 || !['en', 'vi'].includes(request.mode) ||
           !Array.isArray(request.wordIds) || request.wordIds.length > 20) return;
@@ -4175,6 +4180,7 @@
     }
 
     function exitGameFullscreen() {
+      document.body.classList.remove('zombie-expanded');
       resetGameUI();
       document.getElementById('view-game')?.classList.remove('game-fullscreen');
       resizeCanvas();
