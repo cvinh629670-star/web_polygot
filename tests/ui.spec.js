@@ -209,6 +209,9 @@ test('all learning navigation controls open the right view and load the game onl
       await reverse.check();
       await expect(game.locator('#mode')).toHaveValue('vi');
       await expect(game.locator('#vocab-mode')).toBeVisible();
+      await expect(game.locator('#vocab-mode option[value="learned"]')).toHaveText('Từ đã học (SRS cấp 1+)');
+      await game.locator('#vocab-mode').selectOption('learned');
+      await expect(game.locator('#vocab-mode')).toHaveValue('learned');
     }
   }
   await expect(frame).toHaveAttribute('src', './Game_zombie.html');
@@ -253,22 +256,40 @@ test('grammar and Hanzi practice are available in navigation and quick access', 
   await expect(dialog.getByRole('button', { name: /Ngữ pháp/ })).toBeVisible();
 });
 
+test('grammar tab contains only Grammar Lab', async ({ page }) => {
+  await openApp(page);
+  await page.locator('#react-navigation-root button[aria-controls="view-grammar"]').click();
+  await expect(page.locator('#view-grammar')).toBeVisible();
+  await expect(page.locator('#practice-content')).toHaveCount(0);
+  await expect(page.locator('.grammar-practice-library')).toHaveCount(0);
+  await expect(page.locator('.grammar-practice-card')).toHaveCount(0);
+  await expect(page.locator('.grammar-lab-workbench')).toBeVisible();
+  await expect(page.locator('#grammar-lab .lab-nav')).toBeVisible();
+});
+
 test('Grammar Lab engine accepts sample answers in all ten exercise formats', async ({ page }) => {
   await openApp(page);
   const checks = await page.evaluate(() => {
     const results = {};
     for (const lang of ['en','ko','zh','ja']) {
       const bank = grammarLabEngine.catalog(lang);
-      results[lang] = Object.fromEntries(bank.questions.slice(0,10).map(q => [
+      results[lang] = {
+        types: Object.fromEntries(bank.questions.slice(0,10).map(q => [
         q.type, grammarLabEngine.provider.assess(q, ' ' + q.answers[0] + ' ')
-      ]));
+        ])),
+        lessonCounts: bank.lessons.map(lesson =>
+          bank.questions.filter(question => question.lessonId === lesson.id).length
+        ),
+      };
     }
     return results;
   });
   for (const lang of ['en','ko','zh','ja']) {
-    expect(Object.keys(checks[lang])).toHaveLength(10);
-    expect(Object.values(checks[lang]).filter(result => result === 'correct')).toHaveLength(9);
-    expect(checks[lang].writing).toBe('self');
+    expect(Object.keys(checks[lang].types)).toHaveLength(10);
+    expect(Object.values(checks[lang].types).filter(result => result === 'correct')).toHaveLength(9);
+    expect(checks[lang].types.writing).toBe('self');
+    expect(checks[lang].lessonCounts.every(count => count === 10)).toBe(true);
+    expect(checks[lang].lessonCounts.length).toBeGreaterThanOrEqual(10);
   }
 });
 

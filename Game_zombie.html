@@ -597,6 +597,7 @@ body:has(#m-start:not(.hid)) #toast { z-index: 11; }
   #vocab-mode option::checkmark { order: 1; margin-inline-start: auto; color: var(--mint); }
   #vocab-mode option[value="all"] { --source-icon: "\25a4"; --source-color: #b7b6ff; }
   #vocab-mode option[value="unlearned"] { --source-icon: "+"; --source-color: #92e6bd; }
+  #vocab-mode option[value="learned"] { --source-icon: "\2713"; --source-color: #86cfff; }
   #vocab-mode option[value="nemesis"] { --source-icon: "!"; --source-color: #ffafb9; }
   #vocab-mode option[value="vip"] { --source-icon: "\2605"; --source-color: #ffd48f; }
   #vocab-mode option[value="selected"] { --source-icon: "\2713"; --source-color: #9bd1ff; }
@@ -873,7 +874,7 @@ body:has(#m-start:not(.hid)) #toast { z-index: 11; }
     <div class="modeL">
       <label for="vocab-mode">Bộ từ vựng</label>
       <select id="vocab-mode">
-        <option value="all">Học toàn bộ từ</option><option value="unlearned">Chỉ từ chưa học</option><option value="nemesis">Kẻ Thù Ác (quên từ 3 lần)</option><option value="vip">Từ VIP (SRS cấp 8+)</option><option value="selected">Chỉ từ đã chọn</option>
+        <option value="all">Học toàn bộ từ</option><option value="unlearned">Chỉ từ chưa học</option><option value="learned">Từ đã học (SRS cấp 1+)</option><option value="nemesis">Kẻ Thù Ác (quên từ 3 lần)</option><option value="vip">Từ VIP (SRS cấp 8+)</option><option value="selected">Chỉ từ đã chọn</option>
       </select>
     </div>
   </div>
@@ -1014,7 +1015,7 @@ class VocabularyManager{
  defaults(){return RAW.split(';').map(s=>s.trim().split('|')).map(a=>({w:a[0],m:a[1],p:a[2],l:a[3],e:a[4]||''}))}
  load(){try{const r=localStorage.getItem(this.key);if(r){const a=JSON.parse(r);if(Array.isArray(a)){const ok=a.filter(x=>x&&typeof x.w==='string'&&/^[a-z]+(?:[ '-][a-z]+)*$/i.test(x.w)&&typeof x.m==='string'&&LV.includes(x.l)&&typeof x.p==='string');if(ok.length){const D=this.defaults();ok.forEach(x=>{if(!x.e){const d=D.find(y=>y.w.toLowerCase()===x.w.toLowerCase());x.e=d?d.e:''}});return ok}}}}catch(e){this.storageOk=false}return this.defaults()}
  setExternalWords(words,lang){this.external=true;this.lang=lang;this.list=words.filter(x=>x&&typeof x.w==='string'&&x.w.trim()&&typeof x.m==='string'&&x.m.trim()&&LV.includes(x.l)).map(x=>({...x}))}
- activeList(){if(!this.external||this.mode==='all')return this.list;if(this.mode==='unlearned')return this.list.filter(x=>x.srsLevel===0);if(this.mode==='nemesis')return this.list.filter(x=>x.forgotCount>=3);if(this.mode==='vip')return this.list.filter(x=>x.srsLevel>=8);if(this.mode==='selected')return this.list.filter(x=>x.selected);return this.list}
+ activeList(){if(this.mode==='all')return this.list;if(this.mode==='unlearned')return this.list.filter(x=>Number(x.srsLevel||0)===0);if(this.mode==='learned')return this.list.filter(x=>Number(x.srsLevel||0)>=1);if(this.mode==='nemesis')return this.list.filter(x=>Number(x.forgotCount||0)>=3);if(this.mode==='vip')return this.list.filter(x=>Number(x.srsLevel||0)>=8);if(this.mode==='selected')return this.list.filter(x=>x.selected);return this.list}
  save(){if(this.external)return;try{localStorage.setItem(this.key,JSON.stringify(this.list));this.storageOk=true}catch(e){this.storageOk=false}}
  check(w,m,i){if(this.external)return'Từ vựng được quản lý trong danh sách PolyGlot.';w=w.trim();m=m.trim();if(!w||!m)return'Từ và nghĩa không được để trống.';if(!/^[a-z]+(?:[ '-][a-z]+)*$/i.test(w))return'Từ chỉ gồm chữ cái a–z (có thể có khoảng trắng, - hoặc \').';if(w.length>24)return'Từ tối đa 24 ký tự.';
   if(this.list.some((x,j)=>j!==i&&x.w.toLowerCase()===w.toLowerCase()))return'Từ này đã tồn tại.';return''}

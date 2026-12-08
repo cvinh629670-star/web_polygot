@@ -72,36 +72,21 @@ function parseGrammarLessons(data) {
 }
 
 function renderLanguagePractice(language) {
- if (renderedPracticeLanguage === language) {
-  if (grammarLabOpen) grammarLab.mount(document.getElementById('grammar-lab'), language);
-  return;
- }
  renderedPracticeLanguage = language;
- const writing = language === 'zh';
- document.getElementById('practice-title').textContent = writing ? 'Luyện viết Hán tự' : 'Luyện ngữ pháp';
- document.getElementById('practice-intro').textContent = writing
-  ? 'Xem thứ tự nét, rồi viết lại bằng chuột hoặc ngón tay.'
-  : 'Chọn đáp án cho mỗi câu và xem giải thích bằng tiếng Việt.';
- const room = document.getElementById('practice-content');
- if (writing) renderHanziPractice(room);
- else renderGrammarPractice(room, language);
- updateGrammarLabView();
+ document.getElementById('practice-title').textContent = 'Grammar Lab';
+ document.getElementById('practice-intro').textContent = 'Học theo cây kỹ năng, luyện điểm yếu và ôn từng cấu trúc.';
+ const lab = document.getElementById('grammar-lab');
+ if (lab) grammarLab.mount(lab, language);
 }
 
 function toggleGrammarLab() {
- grammarLabOpen = !grammarLabOpen;
- updateGrammarLabView();
+ document.getElementById('grammar-lab')?.scrollIntoView({ behavior:'smooth', block:'start' });
 }
 
 function updateGrammarLabView() {
  const lab = document.getElementById('grammar-lab');
- const button = document.getElementById('open-grammar-lab');
- lab.classList.toggle('hidden', !grammarLabOpen);
- document.getElementById('practice-content').classList.toggle('hidden', grammarLabOpen);
- button.setAttribute('aria-expanded', String(grammarLabOpen));
- button.textContent = grammarLabOpen ? (renderedPracticeLanguage === 'zh' ? 'Về ô viết Hán tự' : 'Về bài luyện cơ bản') : 'Mở Grammar Lab';
- if (grammarLabOpen) grammarLab.mount(lab, renderedPracticeLanguage);
- else grammarLab.suspend();
+ lab?.classList.remove('hidden');
+ grammarLab.mount(lab, renderedPracticeLanguage);
 }
 
 function renderGrammarPractice(room, language) {
@@ -110,7 +95,7 @@ function renderGrammarPractice(room, language) {
  try { imported = stored?.[language] ? parseGrammarLessons(stored[language]) : []; }
  catch { /* Các bài có sẵn vẫn dùng được khi dữ liệu lưu bị lỗi. */ }
  const questions = [...(grammarQuestions[language] ?? grammarQuestions.en), ...imported];
- room.innerHTML = `<section class="pg-ui studio-room-panel space-y-3 p-5 sm:p-7">
+ room.innerHTML = `<section class="pg-ui grammar-practice-library space-y-3">
   <div class="flex flex-wrap items-center justify-between gap-3">
    <h3 class="text-xl font-bold">Lý thuyết</h3>
    <div class="flex flex-wrap gap-2">
@@ -120,10 +105,10 @@ function renderGrammarPractice(room, language) {
    </div>
   </div>
   <p class="text-sm text-ui-muted-foreground" data-grammar-status role="status"></p>
-  <div class="grid gap-2 sm:grid-cols-2">
-   ${questions.map(([topic, , , explanation, theory]) => `<details class="rounded-xl border border-ui-border px-4 py-3">
-    <summary class="cursor-pointer font-semibold">${escapeHTML(topic)}</summary>
-    <p class="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed">${escapeHTML(theory ?? explanation)}</p>
+  <div class="grammar-practice-list">
+   ${questions.map(([topic, , , explanation, theory]) => `<details class="grammar-concept">
+    <summary class="grammar-concept-summary cursor-pointer">${escapeHTML(topic)}</summary>
+    <p class="grammar-concept-body whitespace-pre-wrap break-words text-sm leading-relaxed">${escapeHTML(theory ?? explanation)}</p>
    </details>`).join('')}
   </div>
  </section>
@@ -178,13 +163,20 @@ function renderGrammarPractice(room, language) {
 
   const [topic, sentence, answers, explanation] = questions[index];
   const ordered = answers.map((_, i) => (i + answers.length - index % answers.length) % answers.length);
-  quiz.innerHTML = `<div class="pg-ui studio-room-panel space-y-4 p-5 sm:p-7">
-   <p class="text-sm font-semibold text-ui-muted-foreground">Câu ${index + 1}/${questions.length} · ${escapeHTML(topic)}</p>
-   <h3 lang="${language}" class="break-words text-xl font-bold sm:text-2xl" tabindex="-1">${escapeHTML(sentence)}</h3>
-   <div class="grid gap-2 sm:grid-cols-3" aria-label="Các đáp án">
-    ${ordered.map(answer => `<button type="button" lang="${language}" class="${practiceButton} break-words text-left" data-answer="${answer}">${escapeHTML(answers[answer])}</button>`).join('')}
+  const progress = ((index + 1) / questions.length) * 100;
+  quiz.innerHTML = `<div class="pg-ui grammar-practice-card space-y-4">
+   <div class="grammar-quiz-heading">
+    <div class="grammar-quiz-progress">
+     <div class="grammar-quiz-progress-track" aria-hidden="true"><span style="--progress:${progress}%"></span></div>
+     <p class="text-xs font-bold tabular-nums text-ui-muted-foreground">${index + 1}/${questions.length}</p>
+    </div>
+    <p class="text-sm font-semibold text-ui-muted-foreground">${escapeHTML(topic)}</p>
    </div>
-   <p data-feedback role="status" class="hidden rounded-xl bg-ui-secondary p-3 text-sm leading-relaxed"></p>
+   <h3 lang="${language}" class="break-words text-xl font-bold sm:text-2xl" tabindex="-1">${escapeHTML(sentence)}</h3>
+   <div class="grammar-answer-grid" aria-label="Các đáp án">
+    ${ordered.map(answer => `<button type="button" lang="${language}" class="${practiceButton} grammar-answer break-words text-left" data-answer="${answer}">${escapeHTML(answers[answer])}</button>`).join('')}
+   </div>
+   <p data-feedback role="status" class="grammar-feedback hidden p-3 text-sm leading-relaxed"></p>
    <button data-next type="button" class="${practicePrimary} hidden">Câu tiếp theo</button>
   </div>`;
   const options = [...room.querySelectorAll('[data-answer]')];
