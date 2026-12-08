@@ -81,6 +81,7 @@ test('Three.js draws the study deck and Zombie arena while vocabulary answers wo
   await expect(game.locator('#stage-count')).toHaveText('1/10');
   await expect(game.locator('#sc')).toHaveText('35');
 
+  await game.locator('#bHome').click();
   await page.locator('#react-navigation-root [aria-controls="view-vocab"]').click();
   await expect(arena).toHaveAttribute('hidden', '');
   await expectDrawCalls(page.locator('.pg-deck[data-renderer="webgl"] canvas'));

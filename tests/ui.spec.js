@@ -190,13 +190,13 @@ test('vocabulary cards, search, selection, export and empty-library import work 
   await expect(page.locator('#preset-lang-label')).toHaveText('EN');
 });
 
-test('all five React navigation controls open the right view and load the game only on demand', async ({ page }) => {
+test('all learning navigation controls open the right view and load the game only on demand', async ({ page }) => {
   await openApp(page);
   const frame = page.locator('#zombie-game-frame');
-  await expect(page.locator('#react-navigation-root button[aria-controls="view-listening"]')).toHaveCount(0);
-  await expect(page.locator('#view-listening')).toHaveCount(0);
+  await expect(page.locator('#react-navigation-root button[aria-controls="view-listening"]')).toHaveCount(1);
+  await expect(page.locator('#view-listening')).toHaveCount(1);
   expect(await frame.getAttribute('src')).toBeNull();
-  for (const tab of ['flashcards', 'nemesis', 'vip', 'game', 'vocab']) {
+  for (const tab of ['flashcards', 'listening', 'grammar', 'production', 'nemesis', 'vip', 'game', 'vocab']) {
     const button = page.locator(`#react-navigation-root button[aria-controls="view-${tab}"]`);
     await button.click();
     await expect(button).toHaveAttribute('aria-current', 'page');
@@ -237,21 +237,20 @@ test('starting Zombie fills the viewport and returning home restores navigation'
   }
 });
 
-test('grammar and Hanzi practice are absent from navigation and quick access', async ({ page }) => {
+test('grammar and Hanzi practice are available in navigation and quick access', async ({ page }) => {
   await openApp(page);
   for (const language of ['en', 'ko', 'zh', 'ja']) {
     await page.locator(`#lang-btn-${language}`).click();
-    await expect(page.locator('#react-navigation-root')).not.toContainText('Luyện ngữ pháp');
-    await expect(page.locator('#react-navigation-root')).not.toContainText('Luyện viết Hán tự');
+    await expect(page.locator('#react-navigation-root')).toContainText('Ngữ pháp');
   }
   const trigger = page.getByRole('button', { name: /Truy cập nhanh/ });
   const dialog = page.getByRole('dialog', { name: 'Hôm nay bạn muốn học gì?' });
   await trigger.click();
   const search = dialog.getByRole('textbox', { name: 'Tìm khu vực học tập' });
   await search.fill('ngữ pháp');
-  await expect(dialog.getByRole('status')).toContainText('Không tìm thấy khu vực phù hợp.');
+  await expect(dialog.getByRole('button', { name: /Ngữ pháp/ })).toBeVisible();
   await search.fill('hán tự');
-  await expect(dialog.getByRole('status')).toContainText('Không tìm thấy khu vực phù hợp.');
+  await expect(dialog.getByRole('button', { name: /Ngữ pháp/ })).toBeVisible();
 });
 
 test('Grammar Lab engine accepts sample answers in all ten exercise formats', async ({ page }) => {
@@ -448,8 +447,8 @@ test('the built site can open directly from index.html without a development ser
   const indexPath = fileURLToPath(new URL('../index.html', import.meta.url));
   await openApp(page, pathToFileURL(indexPath).href);
   await expectStats(page, { total: 4, unlearned: 1, learning: 2, mastered: 1, due: 2 });
-  await expect(page.locator('#react-navigation-root button[aria-controls="view-listening"]')).toHaveCount(0);
-  await expect(page.locator('#view-listening')).toHaveCount(0);
+  await expect(page.locator('#react-navigation-root button[aria-controls="view-listening"]')).toHaveCount(1);
+  await expect(page.locator('#view-listening')).toHaveCount(1);
 });
 
 test('removes login and migrates saved account data to local storage', async ({ page }) => {

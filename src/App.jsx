@@ -9,12 +9,17 @@ import {
   CircleHelp,
   Command,
   Crown,
+  Headphones,
   Layers,
+  MessageCircle,
+  NotebookPen,
   Plus,
   Search,
   ShieldAlert,
   Skull,
   Sprout,
+  Target,
+  Clock3,
   TrendingUp,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -44,6 +49,9 @@ const numberFormatter = new Intl.NumberFormat('vi-VN');
 const sections = [
   { id: 'vocab', label: 'Từ vựng', description: 'Thêm và quản lý ngân hàng từ của bạn', icon: BookOpen },
   { id: 'flashcards', label: 'Thẻ ôn tập', description: 'Ghi nhớ từ bằng lặp lại ngắt quãng', icon: Layers },
+  { id: 'listening', label: 'Phòng nghe', description: 'Nghe truyện, tra từ và luyện ngữ cảnh', icon: Headphones },
+  { id: 'grammar', label: 'Ngữ pháp', description: 'Hiểu cấu trúc, luyện bài và viết Hán tự có chủ đích', icon: NotebookPen },
+  { id: 'production', label: 'Giao tiếp', description: 'Luyện phản hồi trong tình huống thực tế', icon: MessageCircle },
   { id: 'game', label: 'Zombie Survival', description: 'Thử sức với trò chơi từ vựng', icon: Skull },
   { id: 'nemesis', label: 'Kẻ thù ác', description: 'Chinh phục những từ thường quên', icon: ShieldAlert, count: 'nemesis' },
   { id: 'vip', label: 'Từ vựng VIP', description: 'Những từ bạn đã thành thạo', icon: Crown, count: 'mastered' },
@@ -245,6 +253,7 @@ export function Dashboard({ snapshot, actions }) {
   const language = languages.find(item => item.id === snapshot.lang) || languages[0];
   const total = Math.max(0, Number(snapshot.total) || 0);
   const mastered = Math.max(0, Number(snapshot.mastered) || 0);
+  const due = Math.max(0, Number(snapshot.due) || 0);
   const mastery = total ? Math.min(100, Math.round(mastered / total * 100)) : 0;
   const stats = [
     { label: 'Tổng từ vựng', value: total, icon: BookOpen, tone: 'blue' },
@@ -254,6 +263,34 @@ export function Dashboard({ snapshot, actions }) {
   ];
 
   if (snapshot.tab !== 'vocab') return <QuickAccess snapshot={snapshot} actions={actions} showTrigger={false} />;
+
+  const missions = [
+    {
+      id: 'review',
+      icon: Layers,
+      title: 'Ôn từ đến hạn',
+      detail: due > 0 ? `${formatNumber(due)} thẻ đang chờ` : 'Không có thẻ nào đến hạn',
+      action: 'Mở thẻ ôn',
+      disabled: due === 0,
+      run: actions.review,
+    },
+    {
+      id: 'listening',
+      icon: Headphones,
+      title: 'Nghe một đoạn ngắn',
+      detail: 'Tra nghĩa khi gặp từ chưa hiểu',
+      action: 'Vào phòng nghe',
+      run: () => actions.navigate('listening'),
+    },
+    {
+      id: 'grammar',
+      icon: NotebookPen,
+      title: 'Luyện điểm ngữ pháp',
+      detail: 'Làm 5 câu chủ động',
+      action: 'Mở ngữ pháp',
+      run: () => actions.navigate('grammar'),
+    },
+  ];
 
   return (
     <div className="pg-dashboard">
@@ -304,6 +341,47 @@ export function Dashboard({ snapshot, actions }) {
           </Tooltip>
         </CardContent>
       </Card>
+
+      <div className="pg-learning-grid">
+        <Card className="pg-mission-card rounded-2xl">
+          <CardContent className="p-4 sm:p-5">
+            <div className="pg-section-heading">
+              <div>
+                <p className="pg-eyebrow"><Target className="size-3.5" aria-hidden="true" />NHIỆM VỤ HÔM NAY</p>
+                <h3>Bài học ngắn gọn, có mục tiêu</h3>
+              </div>
+              <Badge variant="secondary" className="pg-streak-badge"><Clock3 className="size-3.5" aria-hidden="true" />{snapshot.streak || 0} ngày liên tiếp</Badge>
+            </div>
+            <div className="pg-mission-list">
+              {missions.map(({ id, icon: Icon, title, detail, action, disabled, run }) => (
+                <div className="pg-mission-item" key={id}>
+                  <span className="pg-mission-icon"><Icon className="size-5" aria-hidden="true" /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="pg-mission-title">{title}</p>
+                    <p className="pg-mission-detail">{detail}</p>
+                  </div>
+                  <Button type="button" variant="outline" size="sm" className="pg-mission-action" disabled={disabled} onClick={run}>{action}<ChevronRight className="size-3.5" aria-hidden="true" /></Button>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="pg-focus-card rounded-2xl">
+          <CardContent className="p-4 sm:p-5">
+            <p className="pg-eyebrow"><Brain className="size-3.5" aria-hidden="true" />ĐIỂM TẬP TRUNG</p>
+            <h3>Hệ thống đang ưu tiên</h3>
+            <div className="pg-focus-copy">
+              <p><strong>Ghi nhớ:</strong> {due ? `${formatNumber(due)} từ cần ôn` : 'Chưa có từ đến hạn'}</p>
+              <p><strong>Ngôn ngữ:</strong> {language.label}</p>
+              <p><strong>Ngữ pháp:</strong> Cấu trúc thực dụng theo trình độ</p>
+            </div>
+            <Button type="button" variant="ghost" className="pg-focus-action" onClick={() => actions.navigate('production')}>
+              Luyện tình huống thực tế<ArrowUpRight className="size-4" aria-hidden="true" />
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

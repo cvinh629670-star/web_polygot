@@ -587,7 +587,7 @@
           visible: tab === 'game'
         }, '*');
       }
-      const views = ['vocab', 'flashcards', 'game', 'nemesis', 'vip'];
+      const views = ['vocab', 'flashcards', 'listening', 'grammar', 'production', 'game', 'nemesis', 'vip'];
       
       views.forEach(v => {
         const viewEl = document.getElementById(`view-${v}`);
@@ -3294,6 +3294,9 @@
       if (currentTab === 'vip') renderVIPList();
       if (currentTab === 'nemesis') renderNemesisList();
       if (currentTab === 'flashcards') initFlashcards();
+      if (currentTab === 'listening') renderListeningStories();
+      if (currentTab === 'production') renderProductionScenarios();
+      if (currentTab === 'grammar' && typeof renderLanguagePractice === 'function') renderLanguagePractice(currentLang);
     }
 
     /* ==========================================================================

@@ -512,6 +512,96 @@ body:is(.theme-en, .theme-ko, .theme-zh, .theme-ja) {
 .pg-mastery-icon { background: var(--studio-soft); color: var(--studio-accent); }
 .pg-ui [data-slot="progress-indicator"] { background: linear-gradient(90deg, var(--theme-shade), var(--studio-accent)); }
 .pg-command-dialog { box-shadow: 0 28px 80px rgb(17 13 36 / .26); }
+.pg-learning-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(16rem, .45fr);
+  gap: .8rem;
+}
+.pg-mission-card,
+.pg-focus-card { --ui-card: var(--studio-surface); }
+.pg-section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.pg-section-heading h3,
+.pg-focus-card h3 {
+  margin-top: .25rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+.pg-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: .42rem;
+  color: var(--studio-accent);
+  font-size: .64rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.pg-streak-badge {
+  gap: .35rem;
+  flex-shrink: 0;
+  height: auto;
+  background: var(--studio-soft);
+  color: var(--studio-accent);
+}
+.pg-mission-list {
+  display: grid;
+  gap: .55rem;
+  margin-top: .9rem;
+}
+.pg-mission-item {
+  display: flex;
+  align-items: center;
+  gap: .72rem;
+  min-width: 0;
+  padding: .72rem;
+  border: 1px solid var(--studio-line);
+  border-radius: .85rem;
+  background: color-mix(in srgb, var(--studio-surface) 86%, var(--studio-page));
+}
+.pg-mission-icon {
+  display: grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  flex: none;
+  border-radius: .72rem;
+  background: var(--studio-soft);
+  color: var(--studio-accent);
+}
+.pg-mission-title { font-size: .82rem; font-weight: 800; }
+.pg-mission-detail { margin-top: .12rem; color: var(--studio-muted); font-size: .72rem; }
+.pg-mission-action {
+  flex-shrink: 0;
+  border-color: var(--studio-line);
+  color: var(--studio-ink);
+}
+.pg-focus-card {
+  background:
+    radial-gradient(circle at 100% 0, color-mix(in srgb, var(--theme-color) 14%, transparent), transparent 58%),
+    var(--studio-surface);
+}
+.pg-focus-copy {
+  display: grid;
+  gap: .45rem;
+  margin-top: .85rem;
+  color: var(--studio-muted);
+  font-size: .75rem;
+  line-height: 1.5;
+}
+.pg-focus-copy strong { color: var(--studio-ink); }
+.pg-focus-action {
+  justify-content: flex-start;
+  width: 100%;
+  margin-top: .85rem;
+  padding-inline: 0;
+  color: var(--studio-accent);
+  font-weight: 800;
+}
 
 /* Hộp thoại quản lý dữ liệu dùng cùng nền và viền với các khu học. */
 .studio-modal > div:first-child {
@@ -563,6 +653,10 @@ body:is(.theme-en, .theme-ko, .theme-zh, .theme-ja) {
   .pg-stat-icon { width: 1.9rem; height: 1.9rem; border-radius: .55rem; }
   .pg-stat-icon svg { width: .95rem; height: .95rem; }
   .pg-stat-label { font-size: .68rem; }
+  .pg-learning-grid { grid-template-columns: 1fr; }
+  .pg-section-heading { align-items: center; }
+  .pg-mission-item { flex-wrap: wrap; }
+  .pg-mission-action { width: 100%; justify-content: space-between; }
 }
 @media (max-width: 519px) {
   .studio-streak, .studio-lang-full { display: none; }
